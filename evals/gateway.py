@@ -19,7 +19,7 @@ run_blind_eval.py の --generator / --judge に渡して使う。依頼文は標
 
 入れ子の Claude Code について、保証できることと、できないこと:
   - 道具は Read / Glob / Grep / Write / Edit / Bash だけ。Bash で確認なしに通るのは、スキルの検査スクリプト（scripts/novel_lint.py、
-    scripts/count_chars.py）の実行と、cd / ls / cat / head / tail / wc / echo / printf だけ。ファイルの作成と編集は、権限モード acceptEdits により
+    scripts/count_chars.py、scripts/novel_diff.py）の実行と、cd / ls / cat / head / tail / wc / echo / printf だけ。ファイルの作成と編集は、権限モード acceptEdits により
     作業ディレクトリの中だけ通る。それ以外は確認が要る扱いになり、-p では拒否される。
   - これは Claude Code の権限設定による制限で、OS の隔離ではない。--allow-any-python を付けると任意の python が通り、python の中からは
     作業ディレクトリの外への書き込みも、環境変数の鍵を使った直接の API 呼び出し（--max-budget-usd の集計の外）もできてしまう。
@@ -51,7 +51,7 @@ REPO = Path(__file__).resolve().parents[1]
 NESTED_ENV_DROP = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT")
 DEFAULT_TOOLS = "Read,Glob,Grep,Bash,Write,Edit"
 READ_ONLY_COMMANDS = ("cd", "ls", "cat", "head", "tail", "wc", "echo", "printf")
-SKILL_SCRIPTS = ("novel_lint.py", "count_chars.py")
+SKILL_SCRIPTS = ("novel_lint.py", "count_chars.py", "novel_diff.py")
 _KEY = ""      # redact() が伏せる文字列。load_key() が入れる
 
 

@@ -14,11 +14,15 @@
 | [novel2agent-jp](https://github.com/kgmkm/novel2agent-jp) | kgmkm | MIT | proposed / confirmed の二段階確定、決定論的なコンテキストパック、却下案の記録、保存事故の検出 |
 | [awesome-novel-agent](https://github.com/modoojunko/awesome-novel-agent) | modoojunko | GPL-3.0 | 場面種別の技法カードと絞り込み、AI 臭の層別整理と境界事例、短編の執筆契約、盲検読者、人物の層設計 |
 | [AI臭い文章とは何なのか](https://speakerdeck.com/nasuvitz/ai-kusai-bunshou-toha-nanina-no-ka)（2026-09-28） | Kiminori Yokoi（nasuvitz） | 公開ページに教育用途の案内あり。再配布ライセンスの明示は確認できず（2026-10-01） | 本文から意味を読み取れるかの確認と、曖昧な批評を具体的な指摘へ直す観点。強調の読点（K29）と短い対句（K30）への着目。小説への適用手順と省略を残す境界は本スキルで設計 |
-| [yomiyasu](https://github.com/nanaism/yomiyasu/tree/30ee6041c328ce21d38a7963f667e079a93d7a12) | nanaism | MIT | 構文を直す際の意味保持、根拠のない情報の追加防止、文脈に合う用語を残す判断、抽象の質感語・比喩動詞・和欧文間の空白・絵文字を拾う観点。小説向けの語彙（K27・K28）と照合例は本スキルで書き下ろし |
+| [yomiyasu](https://github.com/nanaism/yomiyasu/tree/b8ddf6e5c044d7a3e24ae5db64852465e7bd6cd3) | nanaism | MIT | 構文を直す際の意味保持、根拠のない情報の追加防止、文脈に合う用語を残す判断、抽象の質感語・比喩動詞・和欧文間の空白・絵文字を拾う観点。追加で、修飾・条件・並列・文の働きの点検、声と熱量の保護、補足の根拠、差分の候補と提出稿の検査記録を分ける運用を参照。小説向けの語彙（K27・K28）、照合例、差分検査の実装は本スキルで書き下ろし |
 
 各作者に感謝する。
 
-yomiyasu は 2026-10-01 に上記の版の `SKILL.md`、`references/gemini-syntax.md`、`references/domains/essay.md`、`references/slop-catalog.md`、`LICENSE` を確認した。技術・業務文向けの固定文長や約物の一律削除、毎文への主語補充は小説の既定に採用していない。参照元が紹介する研究・計量結果を、本スキルの小説向け閾値や改善効果の検証根拠にはしていない。
+yomiyasu は 2026-10-01 に [30ee6041 版](https://github.com/nanaism/yomiyasu/tree/30ee6041c328ce21d38a7963f667e079a93d7a12)の `SKILL.md`、`references/gemini-syntax.md`、`references/domains/essay.md`、`references/slop-catalog.md`、`LICENSE` を確認した。2026-10-11 に [373356eb 版](https://github.com/nanaism/yomiyasu/tree/373356eb874af5184962c88e925ea7eb58450318)の `README.md`、`skills/yomiyasu/SKILL.md`、`scripts/yomiyasu_diff.py` の概要・検出分類、`LICENSE` を追加で確認した。
+
+2026-10-16 に、最新版 v2.0.0 公開後の修正を含む表の版（`b8ddf6e`）を取得した。`CHANGELOG.md` の v2.0.0 の概要と互換性・追加機能、`skills/yomiyasu/SKILL.md` の意味保持・読点・検査・提出前照合、`references/fact-recovery.md` の根拠と補足の条件、`references/persona.md`・`audience.md`・`review-points.md` の関連箇所、`LICENSE` を確認した。採否と検証は `docs/dev/yomiyasu-update-2026-10-16.md`。
+
+今回の差分検査と検査記録は、小説の原文行と引用・作中文書を残す用途に合わせて独自に実装し、参照元のコード・辞書・例文は転用していない。技術・業務文向けの文長目安や比喩の平易化を小説全般の規則にはせず、発話行為・語りの距離・情報の開示順を保つ照合へ置き換えた。資料からの補足も、作者の設定を本文の既知へ混ぜない条件を付けた。検査記録は保存済みの二稿に任意で使う形にし、会話だけの掌編へファイル作成を強制していない。参照元が紹介する研究・計量結果を、本スキルの小説向け閾値や改善効果の検証根拠にはしていない。
 
 ## 再配布について
 

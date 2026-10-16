@@ -122,6 +122,7 @@ class NestedClaudeCode(unittest.TestCase):
         self.assertNotIn("Bash(python:*)", allowed)       # 任意の python は既定では通さない（python の中では権限の制限が効かない）
         self.assertNotIn("Write", allowed)                # 書き込みは確認なしの許可リストに入れない（権限モードの範囲に任せる）
         self.assertIn("Bash(python -X utf8 scripts/novel_lint.py:*)", allowed)
+        self.assertIn("Bash(python -X utf8 scripts/novel_diff.py:*)", allowed)
         self.assertIn(f'Bash(python -X utf8 "{cwd.as_posix()}/scripts/novel_lint.py":*)', allowed)
         self.assertIn(f"Bash(python {cwd}{os.sep}scripts{os.sep}count_chars.py:*)", allowed)
         self.assertFalse(any("rm" in a or "curl" in a or "pip" in a for a in allowed))

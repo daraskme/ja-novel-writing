@@ -2,7 +2,7 @@
 
 | ファイル | 中身 |
 |---|---|
-| `evals.json` | スキルの動作確認に使う依頼 9 件と、期待する振る舞いの説明（`expected_output`）。人が読むための資料で、生成役にも判定役にも渡さない |
+| `evals.json` | スキルの動作確認に使う依頼と、期待する振る舞いの説明（`expected_output`）。人が読むための資料で、生成役にも判定役にも渡さない |
 | `blind_prompts.json` | 由来を伏せた読み比べに使う依頼。番号でなく、名前と本文のハッシュで識別する |
 | `run_blind_eval.py` | 読み比べの実行器。generate → judge → report |
 | `gateway.py` | Vercel AI Gateway 経由で、生成役（Claude Code）と判定役（1 問 1 答）を動かす小道具。`chat --search perplexity` で、ゲートウェイの検索つきの調査にも使える。鍵は環境変数 `AI_GATEWAY_API_KEY` か `~/.ai-gateway-key`（リポジトリの中の鍵ファイルは読まない） |
@@ -23,12 +23,14 @@ python -X utf8 evals/run_blind_eval.py judge --run ../blind-runs/r1
 python -X utf8 evals/run_blind_eval.py report --run ../blind-runs/r1
 ```
 
+推敲の確認には `--only revise-scope-and-conditions,revise-preserve-told-voice,revise-unresolved-reference` を指定できる。意味・条件の保持、自然な文を残す判断、確定できない指示対象を扱う依頼で、スキルと同時に設計した既知の課題として扱う。2026-10-16 に `revise-irony-and-timeline`、`revise-setting-disclosure`、`revise-voice-and-grounded-subject` を追加した。皮肉と対比、聞いた日と出来事の日、作者設定の先出し、声と依頼の強さを確認する。いずれも同時設計した既知の課題であり、追加だけでは効果検証にはならず、生成結果と原文の読み比べが必要。
+
 - `--arm` は 2 つ。`名前=skill`（このスキル）、`名前=none`（スキルなし）、`名前=ディレクトリ`（別の版のスキル）。文言を 1 つ抜いた写しを作って `new=skill` と `old=その写し` を比べれば、ほかの差分を固定したまま、その文言の有無だけを比べられる。
 - 生成役と判定役は `--generator` と `--judge` で別々に差し替えられる（既定はどちらも `codex exec`）。`{cwd}` は作業ディレクトリ、`{out}` は応答の保存先に置き換わる。`{out}` の無いコマンドは標準出力を応答とみなす。
 - 途中で失敗しても、同じ `--run` でもう一度実行すれば、済んだものを飛ばして続きから走る。失敗と再試行は `run.json` に残る。
 - 生成 1 件ごとに、別の作業ディレクトリを使う（生成役が下書きを置いても、ほかの試行から見えない）。スキルの系統への依頼文の前置きは、スキルのファイルを書き換えないこと、下書きの一時ファイルは作業ディレクトリの中に作ってよいことを告げる。
 - 別の判定役で読み直すときは、実行ディレクトリから `gen/`・`run.json`・`assign.json` を新しいディレクトリへ写し、`--judge` を替えて judge → report する（応答と A/B の割り当てが同じになる）。
-- ゲートウェイ経由の例: `--generator "python -X utf8 <絶対パス>/evals/gateway.py claude-code --model anthropic/claude-sonnet-5"`、`--judge "python -X utf8 <絶対パス>/evals/gateway.py chat --model google/gemini-3.1-pro-preview"`。作業ディレクトリが変わるので、`gateway.py` は絶対パスで渡す。入れ子の Claude Code に確認なしで通すのは、読み取り、スキルの検査スクリプト（`novel_lint.py`・`count_chars.py`）の実行、作業ディレクトリの中でのファイル作成だけで、1 回あたりの上限額（既定 2 ドル）を付ける。これは Claude Code の権限設定による制限で、OS の隔離ではない。`--allow-any-python` を付けると、python の中から作業ディレクトリの外への書き込みも、鍵を使った直接の API 呼び出しもできる。鍵は入れ子の環境変数にあるので、信頼できる依頼文とスキルに対してだけ使い、費用の上限はゲートウェイの側（Vercel の予算設定）にも置く。
+- ゲートウェイ経由の例: `--generator "python -X utf8 <絶対パス>/evals/gateway.py claude-code --model anthropic/claude-sonnet-5"`、`--judge "python -X utf8 <絶対パス>/evals/gateway.py chat --model google/gemini-3.1-pro-preview"`。作業ディレクトリが変わるので、`gateway.py` は絶対パスで渡す。入れ子の Claude Code に確認なしで通すのは、読み取り、スキルの検査スクリプト（`novel_lint.py`・`count_chars.py`・`novel_diff.py`）の実行、作業ディレクトリの中でのファイル作成だけで、1 回あたりの上限額（既定 2 ドル）を付ける。これは Claude Code の権限設定による制限で、OS の隔離ではない。`--allow-any-python` を付けると、python の中から作業ディレクトリの外への書き込みも、鍵を使った直接の API 呼び出しもできる。鍵は入れ子の環境変数にあるので、信頼できる依頼文とスキルに対してだけ使い、費用の上限はゲートウェイの側（Vercel の予算設定）にも置く。
 
 ## 比較の条件として守っていること
 

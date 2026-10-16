@@ -2,6 +2,24 @@
   "note": "由来を伏せた読み比べ（run_blind_eval.py）で使う依頼。依頼は番号でなく名前と本文のハッシュで識別する。from_evals は evals.json の name を指す。kind は判定役への問いの型（run_blind_eval.py の QUESTIONS）。min_chars / max_chars は依頼文が字数を指定しているときだけ書く（違反は選好と分けて記録する）。",
   "prompts": [
     {
+      "name": "revise-scope-and-conditions",
+      "kind": "revise",
+      "from_evals": "revise-scope-and-conditions",
+      "history": "2026-10-11 追加。文レベル推敲の動作確認用。スキルと同時に設計したため、未知の課題とは扱わない。"
+    },
+    {
+      "name": "revise-preserve-told-voice",
+      "kind": "revise",
+      "from_evals": "revise-preserve-told-voice",
+      "history": "2026-10-11 追加。文レベル推敲の動作確認用。スキルと同時に設計したため、未知の課題とは扱わない。"
+    },
+    {
+      "name": "revise-unresolved-reference",
+      "kind": "revise",
+      "from_evals": "revise-unresolved-reference",
+      "history": "2026-10-11 追加。文レベル推敲の動作確認用。スキルと同時に設計したため、未知の課題とは扱わない。"
+    },
+    {
       "name": "graduation-confession",
       "kind": "confession",
       "min_chars": 1200,
@@ -115,6 +133,24 @@
       "kind": "confession",
       "text": "大学の図書館で、閉館まぎわに、同じゼミの相手に告白して、相手も同じ気持ちだったと分かる場面を書いて。読み終わったらにやにやしちゃうような、幸せなやつがいい。1200字くらい。",
       "history": "評価ラウンド 13 で追加。初稿の前に読む規則を減らした版（娯楽の道）の確認用。スキルの修正に使っていない依頼。"
+    },
+    {
+      "name": "revise-irony-and-timeline",
+      "kind": "revise",
+      "from_evals": "revise-irony-and-timeline",
+      "history": "2026-10-16 追加。yomiyasu v2.0.0 参照時の既知の回帰課題。未知の課題や品質向上の証明とは扱わない。"
+    },
+    {
+      "name": "revise-setting-disclosure",
+      "kind": "revise",
+      "from_evals": "revise-setting-disclosure",
+      "history": "2026-10-16 追加。yomiyasu v2.0.0 参照時の既知の回帰課題。未知の課題や品質向上の証明とは扱わない。"
+    },
+    {
+      "name": "revise-voice-and-grounded-subject",
+      "kind": "revise",
+      "from_evals": "revise-voice-and-grounded-subject",
+      "history": "2026-10-16 追加。yomiyasu v2.0.0 参照時の既知の回帰課題。未知の課題や品質向上の証明とは扱わない。"
     }
   ]
 }
