@@ -224,6 +224,52 @@ class NovelDiffTest(unittest.TestCase):
                 self.assertEqual(result["candidate_count"],
                                  sum(len(b["checks"]) for b in result["blocks"]))
 
+    def test_added_narration_commas_are_listed_with_the_original_sentence(self):
+        old = "　手紙を破った。窓を開けた。\n「待って、まだ、行かないで」\n　皿を棚に戻した。\n"
+        new = "　手紙を、彼は、静かに、破った。窓を開けた。\n「待って、まだ、行かないで」\n　皿を、棚に戻した。\n"
+        result = self.run_diff(old, new)
+        commas = result["comma_increase"]
+        self.assertEqual((commas["before"], commas["after"]), (0, 4))
+        self.assertEqual([(s["line"], s["added"]) for s in commas["sentences"]], [(1, 3), (3, 1)])
+        self.assertEqual(commas["sentences"][0]["before"], "手紙を破った。")
+        # 読点の節は確認候補の数と状態を変えない。
+        self.assertEqual(result["candidate_count"], sum(len(b["checks"]) for b in result["blocks"]))
+        text = self.run_diff(old, new, as_json=False)
+        self.assertIn("■ 読点が増えた（地の文 0 → 4 個）", text)
+        self.assertIn("元: 手紙を破った。", text)
+
+    def test_comma_section_ignores_dialogue_documents_headings_and_small_changes(self):
+        cases = [
+            ("「行く」\n", "「行く、行く、行く、行く」\n"),
+            ("＞了解\n", "＞了解、了解、了解、了解\n"),
+            ("# 第一話\n　雨。\n", "# 第一話、二、三、四\n　雨。\n"),
+            ("　手紙を破った。\n", "　手紙を、静かに、破った。\n"),
+        ]
+        for old, new in cases:
+            with self.subTest(new=new):
+                self.assertIsNone(self.run_diff(old, new)["comma_increase"])
+
+    def test_brand_new_sentences_do_not_count_as_added_commas_to_an_original(self):
+        result = self.run_diff("　雨が降った。\n", "　雨が降った。\n　駅前で、傘を、二本、買い、帰った。\n")
+        self.assertEqual(result["comma_increase"]["sentences"], [])
+
+    def test_person_words_absent_from_the_original_are_listed(self):
+        old = "　戸が開いて、荷物が運び込まれた。\n「母さんには言わないで」\n　模様の皿を戻した。\n"
+        new = "　戸が開いて、配達員が荷物を運び込んだ。\n「母さんには、言わないで」\n　同様に、模様の皿を戻した。\n"
+        result = self.run_diff(old, new)
+        self.assertEqual([(r["line"], r["words"]) for r in result["added_persons"]], [(1, ["配達員"])])
+        self.assertEqual(result["candidate_count"], sum(len(b["checks"]) for b in result["blocks"]))
+        text = self.run_diff(old, new, as_json=False)
+        self.assertIn("■ 原文にない人物の呼び名", text)
+        self.assertIn("「配達員」", text)
+
+    def test_person_words_already_in_the_original_or_unchanged_lines_are_quiet(self):
+        for old, new in [("　千賀さんが来た。雨。\n", "　千賀さんが来た。雨だ。\n"),
+                         ("　彼女は笑った。\n　雨。\n", "　彼女は笑った。\n　雨だ。\n"),
+                         ("　兄が来た。\n", "　兄が来た。\n")]:
+            with self.subTest(new=new):
+                self.assertEqual(self.run_diff(old, new)["added_persons"], [])
+
     def test_output_is_utf8_even_when_environment_defaults_to_ascii(self):
         self.before.write_text("彼は来るかもしれない。", encoding="utf-8")
         self.after.write_text("彼は来る。", encoding="utf-8")
