@@ -5,6 +5,7 @@
 標準ライブラリだけで動作し、入力ファイルは変更しない。
 正規表現で意味の保持は保証できない。すべての変更ブロックを表示し、
 推量・否定・条件・数値・文の働き・因果・状態・引用・作中文書の表層変化を示す。
+別の節で、地の文の読点が増えた文と、原文のどこにも無い人物の呼び名を挙げる（候補数には入れない）。
 終了コード: 0 = 比較完了（候補の有無によらない）/ 2 = 入力・実行エラー。
 """
 from __future__ import annotations
@@ -47,6 +48,20 @@ SIGNALS = {
 LABELS = {kind: label for kind, (label, _) in SIGNALS.items()}
 LABELS.update(quote="引用を含む行", document="全角 ＞ で明示した作中文書")
 PAIRS = {"「": "」", "『": "』"}
+# 人物を指す語の表層。敬称つきの呼び名、続柄、役職・職業、三人称。名だけの人物（エマ、千賀）は拾えない。
+# 「大丈夫」「工夫」の夫は人物ではないので除く。
+PERSON = re.compile(
+    r"[一-龥々ァ-ヶー]{1,6}(?:さん|くん|君|ちゃん|さま|先生|先輩)|おじさん|おばさん|おじいさん|おばあさん|"
+    r"おじいちゃん|おばあちゃん|祖父|祖母|叔父|叔母|伯父|伯母|義父|義母|義兄|義姉|義弟|義妹|"
+    r"父|母|兄|姉|弟|妹|(?<![丈工])夫|妻|息子|娘|孫|"
+    r"店長|店主|店員|上司|部長|課長|係長|社長|主任|同僚|部下|医者|医師|看護師|警官|巡査|刑事|駅員|"
+    r"運転手|車掌|配達員|管理人|大家|住職|女将|番頭|客(?!観)|教師|担任|校長|生徒|隣人|"
+    r"彼女|彼ら|彼|あの人|あいつ|誰か")
+QUOTED = re.compile(r"「[^「」]*」|『[^『』]*』")
+COMMAS = re.compile(r"[、，]")
+SENTENCE_END = re.compile(r"(?<=[。！？!?])")
+COMMA_MIN_INCREASE = 3
+COMMA_MAX_SENTENCES = 5
 
 
 def source_lines(text: str) -> list[str]:
@@ -132,6 +147,58 @@ def review_checks(before: dict, after: dict) -> list[dict]:
     return checks
 
 
+def narration(line: str) -> str:
+    """地の文だけを残す。台詞・引用の中、見出し、行頭 ＞ の作中文書の読点は数えない。"""
+    if line.startswith("＞") or re.match(r"[ \t　]*#", line):
+        return ""
+    previous = None
+    while previous != line:
+        previous, line = line, QUOTED.sub("", line)
+    return line
+
+
+def sentences(rows: list[dict]) -> list[tuple[int, str]]:
+    return [(r["line"], s.strip(" \t　")) for r in rows
+            for s in SENTENCE_END.split(narration(r["text"])) if s.strip(" \t　")]
+
+
+def comma_increase(old: list[str], new: list[str], blocks: list[dict]) -> dict | None:
+    """地の文の読点が COMMA_MIN_INCREASE 個以上増えたとき、増えた文を元の文と並べる。
+    文をつないだ・語順を変えた結果の読点も含む。働いている読点かどうかは判定しない。"""
+    total_old = sum(len(COMMAS.findall(narration(t))) for t in old)
+    total_new = sum(len(COMMAS.findall(narration(t))) for t in new)
+    if total_new - total_old < COMMA_MIN_INCREASE:
+        return None
+    found = []
+    for block in blocks:
+        earlier = sentences(block["before"]["lines"])
+        for line, text in sentences(block["after"]["lines"]):
+            # 同じ置き換えの塊の中で、いちばん似た元の文と比べる。新しく書いた文（似た文がない）は数えない。
+            score, source = max(((difflib.SequenceMatcher(None, s, text, autojunk=False).ratio(), s)
+                                 for _, s in earlier), default=(0.0, ""))
+            added = len(COMMAS.findall(text)) - len(COMMAS.findall(source))
+            if score >= 0.5 and added > 0:
+                found.append({"line": line, "before": source, "after": text, "added": added})
+    found.sort(key=lambda item: (-item["added"], item["line"]))
+    return {"before": total_old, "after": total_new, "sentences": found[:COMMA_MAX_SENTENCES],
+            "message": "文をつないだ所の読点は、因果・条件・逆接・並列の切れ目か、誤読を防ぐかを見る。"
+                       "短い主題・主語・目的語のすぐあとの読点は、外して読めるか原文と比べる。"
+                       "書き手が間として置いた読点は残す。"}
+
+
+def added_persons(old: list[str], blocks: list[dict]) -> list[dict]:
+    """書き換えた行に出た人物の呼び名のうち、原文のどこにも無いものを挙げる。"""
+    source = "\n".join(old)
+    found = []
+    for block in blocks:
+        for row in block["after"]["lines"]:
+            words = list(dict.fromkeys(m.group(0) for m in PERSON.finditer(row["text"])
+                                       if m.group(0) not in source))
+            if words:
+                found.append({**row, "words": words})
+    return found
+
+
 def compare_texts(before: str, after: str) -> dict:
     old, new = source_lines(before), source_lines(after)
     old_quoted, new_quoted = quote_lines(old), quote_lines(new)
@@ -144,8 +211,11 @@ def compare_texts(before: str, after: str) -> dict:
         blocks.append({"kind": kind, "before": left, "after": right, "checks": checks})
     count = sum(len(block["checks"]) for block in blocks)
     status = "unchanged" if not blocks else "changed_with_signals" if count else "changed_without_signals"
+    # 次の 2 つは推敲の癖を見る節で、candidate_count と status には入れない。
     return {"changed": bool(blocks), "status": status, "candidate_count": count,
-            "blocks": blocks, "notice": list(NOTICE)}
+            "blocks": blocks, "notice": list(NOTICE),
+            "comma_increase": comma_increase(old, new, blocks),
+            "added_persons": added_persons(old, blocks)}
 
 
 def range_label(span: list[int] | None) -> str:
@@ -179,6 +249,22 @@ def render(result: dict) -> str:
                     if check[key]:
                         out.append(f"    {label}: " + "、".join(f"「{v}」" for v in check[key]))
             out.append("    " + check["message"])
+        out.append("")
+    commas = result.get("comma_increase")
+    if commas:
+        out.append(f"■ 読点が増えた（地の文 {commas['before']} → {commas['after']} 個）")
+        out.append("  " + commas["message"])
+        for item in commas["sentences"]:
+            out.append(f"  新 {item['line']} 行（+{item['added']}）: {item['after']}")
+            out.append(f"    元: {item['before']}")
+        out.append("")
+    persons = result.get("added_persons")
+    if persons:
+        out.append("■ 原文にない人物の呼び名")
+        out.append("  原文のどこにも出てこない呼び名です。新しい人物や動作主を足していないか、"
+                   "同じ人物の呼び方を替えただけなら呼称表どおりかを確かめる。")
+        for row in persons:
+            out.append(f"  新 {row['line']} 行: " + "、".join(f"「{w}」" for w in row["words"]) + f" | {row['text']}")
         out.append("")
     return "\n".join(out).rstrip()
 
