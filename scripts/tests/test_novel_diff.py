@@ -255,7 +255,7 @@ class NovelDiffTest(unittest.TestCase):
 
     def test_person_words_absent_from_the_original_are_listed(self):
         old = "　戸が開いて、荷物が運び込まれた。\n「母さんには言わないで」\n　模様の皿を戻した。\n"
-        new = "　戸が開いて、配達員が荷物を運び込んだ。\n「母さんには、言わないで」\n　同様に、模様の皿を戻した。\n"
+        new = "　戸が開いて、配達員が荷物を運び込んだ。\n「母さんには、言わないで。大丈夫、工夫する」\n　同様に、模様の皿を戻した。\n"
         result = self.run_diff(old, new)
         self.assertEqual([(r["line"], r["words"]) for r in result["added_persons"]], [(1, ["配達員"])])
         self.assertEqual(result["candidate_count"], sum(len(b["checks"]) for b in result["blocks"]))
