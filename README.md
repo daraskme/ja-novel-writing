@@ -43,12 +43,13 @@ Claude Code で普通に頼めばよい。
 ## 構成
 
 ```
-SKILL.md            本体（不変の約束、モード判定、書くときの操作、読む条件表）
+SKILL.md            本体（変わらない約束、モード判定、書くときの操作、読む条件表、scripts の一覧）
 references/         必要なときだけ読む詳細（文体の核、娯楽の掌編の道、場面カード、構成、人物、文体シート、
                     ジャンル、短編工程、長編運用、AI 臭カタログ、推敲、表記、レビュー、役割）
-scripts/            機械検査・字数・エクスポート・プロジェクト管理（Python 標準ライブラリのみ）
-assets/templates/   長編プロジェクトの雛形
+scripts/            機械検査・字数・エクスポート・プロジェクト管理・決まった手順の一括実行（Python 標準ライブラリのみ）
+assets/templates/   長編プロジェクトの雛形、外部レビューの依頼文
 evals/              スキルの評価用プロンプトと、由来を伏せた読み比べの実行器（evals/README.md）
+docs/dev/           設計・評価・見直しの記録（スキルの実行時には読まれない）
 ```
 
 ## スクリプトを単体で使う
@@ -86,6 +87,22 @@ python scripts/export.py 原稿.md --to kakuyomu --verify
 ```bash
 python scripts/init_project.py my-novel
 ```
+
+決まった順に続けて実行する手順は `novel_steps.py` にまとめてある。既存のスクリプトを呼ぶか、決まった形のファイルを作るだけで、原稿は書き換えず、外部にも送信しない。
+
+```bash
+# 章を書く直前: 台帳検査 → FAIL が無ければコンテキストパック（FAIL ならパックを作らずに止まる）
+python scripts/novel_steps.py prep --project my-novel --chapter 4
+# 本文を保存した直後: 機械検査 → 字数の実測
+python scripts/novel_steps.py saved 原稿.md --profile web --length short
+# 改稿した直後: 新しい稿の機械検査 → 前の版との差分
+python scripts/novel_steps.py revised 原文.md 修正文.md --length short
+# 数え上げの検算（字数・拍数・曜日・日数・年齢・N 番目の字・回文）
+python scripts/novel_steps.py calc chars ありがとう
+python scripts/novel_steps.py calc days 2018-04-05 2018-04-19
+```
+
+ほかに、校閲役へ渡す入力を作る `review-inputs`、盲検 A/B の 2 版を無作為に振り分ける `ab`、外部モデルへ見せるフォルダを作る `ext`（送信はしない）、文体模写で見本との共通文字列を洗い出す `overlap` がある。終了コードは `python scripts/novel_steps.py --help` に書いてある。`saved` と `revised` は lint の値（FAIL あり `1`、実行エラー `2`）を返す。
 
 各スクリプトの `--help` に引数の説明がある。テストは次で走る。
 
